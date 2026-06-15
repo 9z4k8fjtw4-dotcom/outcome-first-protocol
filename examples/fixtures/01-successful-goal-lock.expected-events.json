@@ -1,0 +1,56 @@
+[
+  {
+    "type": "session_started",
+    "session_id": "fixture-01",
+    "user_id": "fixture-user-01",
+    "threshold": 0.75
+  },
+  {
+    "type": "exploration_started",
+    "phase": "A",
+    "reason": "initial_input"
+  },
+  {
+    "type": "hypothesis_generated",
+    "hypothesis_version": 1
+  },
+  {
+    "type": "hypothesis_ready",
+    "confidence_band": "MEDIUM"
+  },
+  {
+    "type": "confirmation_received",
+    "confirmation_target_type": "HYPOTHESIS",
+    "response": "YES",
+    "qualifier_text": null
+  },
+  {
+    "type": "confidence_evaluated",
+    "threshold_met": true
+  },
+  {
+    "type": "goal_lock_confirmed"
+  },
+  {
+    "type": "goal_preview_ready"
+  },
+  {
+    "type": "goal_preview_confirmed"
+  },
+  {
+    "type": "execution_authorized"
+  },
+  {
+    "type": "olr_emitted",
+    "record": {
+      "end_reason": "EXECUTION_AUTHORIZED",
+      "hypothesis_path": [
+        {
+          "version": 1,
+          "response": "YES",
+          "qualifier": null
+        }
+      ]
+    }
+  }
+]

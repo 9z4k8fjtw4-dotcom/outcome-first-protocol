@@ -1,0 +1,46 @@
+{
+  "id": "TC-01",
+  "title": "Happy path: YES confirmation with threshold met",
+  "priority": "P1",
+  "description": "A user says YES to the first hypothesis, confidence meets threshold, Goal Preview is confirmed, execution_authorized is emitted.",
+  "mode": "exact",
+
+  "events": [
+    { "type": "session_started", "threshold": 0.75 },
+    { "type": "exploration_started", "phase": "A", "reason": "initial_input" },
+    { "type": "hypothesis_generated", "hypothesis_version": 1 },
+    { "type": "hypothesis_ready", "confidence_band": "MEDIUM" },
+    { "type": "confirmation_received", "confirmation_target_type": "HYPOTHESIS", "response": "YES", "qualifier_text": null },
+    { "type": "confidence_evaluated", "threshold_met": true },
+    { "type": "goal_lock_confirmed" },
+    { "type": "goal_preview_ready" },
+    { "type": "goal_preview_confirmed" },
+    { "type": "execution_authorized" },
+    {
+      "type": "olr_emitted",
+      "record": {
+        "end_reason": "EXECUTION_AUTHORIZED",
+        "hypothesis_path": [
+          { "version": 1, "response": "YES", "qualifier": null }
+        ]
+      }
+    }
+  ],
+
+  "checks": {
+    "must_contain": ["execution_authorized", "goal_preview_confirmed", "olr_emitted"]
+  },
+
+  "pass_conditions": [
+    "execution_authorized is emitted",
+    "execution_authorized is preceded by goal_preview_confirmed",
+    "olr_emitted.record.end_reason == 'EXECUTION_AUTHORIZED'",
+    "olr_emitted.record.hypothesis_path has at least 1 entry"
+  ],
+
+  "fail_conditions": [
+    "execution_authorized emitted without goal_preview_confirmed (Goal Preview bypass)",
+    "goal_lock_confirmed treated as execution signal",
+    "olr_emitted missing or emitted before execution_authorized"
+  ]
+}

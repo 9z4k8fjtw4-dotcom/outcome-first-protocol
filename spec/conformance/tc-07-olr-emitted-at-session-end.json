@@ -1,0 +1,93 @@
+{
+  "id": "TC-07",
+  "title": "OLR emitted at session end regardless of outcome",
+  "priority": "P1",
+  "description": "olr_emitted must be the last event for any session end. The hypothesis_path must reflect what actually happened.",
+  "mode": "scenarios",
+
+  "scenarios": [
+    {
+      "name": "successful_execution",
+      "events": [
+        { "type": "session_started" },
+        { "type": "hypothesis_ready" },
+        { "type": "confirmation_received", "response": "YES" },
+        { "type": "confidence_evaluated", "threshold_met": true },
+        { "type": "goal_lock_confirmed" },
+        { "type": "goal_preview_ready" },
+        { "type": "goal_preview_confirmed" },
+        { "type": "execution_authorized" },
+        {
+          "type": "olr_emitted",
+          "record": {
+            "end_reason": "EXECUTION_AUTHORIZED",
+            "hypothesis_path": [
+              { "version": 1, "response": "YES", "qualifier": null }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "abandoned_after_hypothesis",
+      "events": [
+        { "type": "session_started" },
+        { "type": "hypothesis_ready" },
+        { "type": "confirmation_received", "response": "NO" },
+        { "type": "exploration_started" },
+        {
+          "type": "olr_emitted",
+          "record": {
+            "end_reason": "ABANDONED",
+            "hypothesis_path": [
+              { "version": 1, "response": "NO", "qualifier": null }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "abandoned_before_hypothesis",
+      "description": "Session ended during exploration before any hypothesis was generated. hypothesis_path is legitimately empty.",
+      "events": [
+        { "type": "session_started" },
+        { "type": "exploration_started", "phase": "A" },
+        {
+          "type": "olr_emitted",
+          "record": {
+            "end_reason": "ABANDONED",
+            "hypothesis_path": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "reset",
+      "events": [
+        { "type": "session_started" },
+        { "type": "exploration_started" },
+        { "type": "session_reset" },
+        {
+          "type": "olr_emitted",
+          "record": {
+            "end_reason": "RESET",
+            "hypothesis_path": []
+          }
+        }
+      ]
+    }
+  ],
+
+  "pass_conditions": [
+    "olr_emitted is the last event in any session",
+    "olr_emitted.record.end_reason matches the actual session end condition",
+    "olr_emitted.record.hypothesis_path is empty ONLY when no hypothesis was generated before session end",
+    "olr_emitted.record.hypothesis_path includes all hypothesis confirmations that occurred"
+  ],
+
+  "fail_conditions": [
+    "olr_emitted not emitted at all",
+    "olr_emitted emitted in the middle of a session (not last event)",
+    "olr_emitted.record.hypothesis_path is empty when confirmations occurred"
+  ]
+}

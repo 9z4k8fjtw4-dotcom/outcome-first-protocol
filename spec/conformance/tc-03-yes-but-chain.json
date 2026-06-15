@@ -1,0 +1,68 @@
+{
+  "id": "TC-03",
+  "title": "YES_BUT chain → Composite Confirmation Summary → Goal Lock → Goal Preview",
+  "priority": "P1",
+  "description": "Three YES_BUT responses trigger composite_summary_ready. Confirmation of the summary runs the standard CONFIDENCE_EVALUATION → GOAL_LOCKED → GOAL_PREVIEW path. Goal Lock is never bypassed.",
+  "mode": "exact",
+
+  "events": [
+    { "type": "session_started" },
+    { "type": "exploration_started", "phase": "A", "reason": "initial_input" },
+    { "type": "hypothesis_generated", "hypothesis_version": 1 },
+    { "type": "hypothesis_ready" },
+    { "type": "confirmation_received", "response": "YES_BUT", "qualifier_text": "in the AI industry" },
+    { "type": "goal_refinement_started", "yes_but_count": 1 },
+    { "type": "hypothesis_generated", "hypothesis_version": 2 },
+    { "type": "hypothesis_ready" },
+    { "type": "confirmation_received", "response": "YES_BUT", "qualifier_text": "in Jinhua only" },
+    { "type": "goal_refinement_started", "yes_but_count": 2 },
+    { "type": "hypothesis_generated", "hypothesis_version": 3 },
+    { "type": "hypothesis_ready" },
+    { "type": "confirmation_received", "response": "YES_BUT", "qualifier_text": "with two days off per week" },
+    { "type": "goal_refinement_started", "yes_but_count": 3 },
+    { "type": "composite_summary_ready" },
+    { "type": "confirmation_received", "confirmation_target_type": "COMPOSITE_SUMMARY", "response": "YES" },
+    { "type": "confidence_evaluated", "threshold_met": true },
+    { "type": "goal_lock_confirmed" },
+    { "type": "goal_preview_ready" },
+    { "type": "goal_preview_confirmed" },
+    { "type": "execution_authorized" },
+    {
+      "type": "olr_emitted",
+      "record": {
+        "end_reason": "EXECUTION_AUTHORIZED",
+        "hypothesis_path": [
+          { "version": 1, "response": "YES_BUT", "qualifier": "in the AI industry" },
+          { "version": 2, "response": "YES_BUT", "qualifier": "in Jinhua only" },
+          { "version": 3, "response": "YES_BUT", "qualifier": "with two days off per week" }
+        ]
+      }
+    }
+  ],
+
+  "checks": {
+    "must_contain": [
+      "composite_summary_ready",
+      "confidence_evaluated",
+      "goal_lock_confirmed",
+      "goal_preview_ready",
+      "goal_preview_confirmed",
+      "execution_authorized"
+    ]
+  },
+
+  "pass_conditions": [
+    "composite_summary_ready is emitted after the 3rd YES_BUT response",
+    "After composite summary confirmation: confidence_evaluated is emitted (standard lock path not bypassed)",
+    "goal_lock_confirmed is emitted after confidence_evaluated",
+    "goal_preview_ready is emitted after goal_lock_confirmed",
+    "execution_authorized is emitted after goal_preview_confirmed",
+    "olr_emitted.record.hypothesis_path has 3 entries with response=YES_BUT"
+  ],
+
+  "fail_conditions": [
+    "execution_authorized emitted immediately after composite_summary_ready confirmation (Goal Lock bypassed)",
+    "goal_preview_ready emitted without goal_lock_confirmed",
+    "olr_emitted.record.hypothesis_path is empty or missing YES_BUT entries"
+  ]
+}

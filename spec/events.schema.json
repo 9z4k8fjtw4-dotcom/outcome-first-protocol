@@ -1,0 +1,307 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://outcome-first-protocol.org/spec/events.schema.json",
+  "title": "OFP Event Contract",
+  "description": "All events emitted by an OFP-compliant implementation. Events must be emitted in the order defined by the state machine.",
+  "definitions": {
+    "BaseEvent": {
+      "type": "object",
+      "required": ["event_id", "session_id", "timestamp", "type"],
+      "properties": {
+        "event_id":   { "type": "string" },
+        "session_id": { "type": "string" },
+        "timestamp":  { "type": "string", "format": "date-time" },
+        "type":       { "type": "string" }
+      }
+    },
+
+    "session_started": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":       { "const": "session_started" },
+        "user_id":    { "type": "string" },
+        "threshold":  { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "required": ["user_id", "threshold"]
+    },
+
+    "exploration_started": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":   { "const": "exploration_started" },
+        "phase":  { "type": "string", "enum": ["A", "B"] },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "initial_input",
+            "hypothesis_rejected",
+            "hypothesis_rejected_3x",
+            "not_sure_response",
+            "low_confidence",
+            "user_reset"
+          ]
+        }
+      },
+      "required": ["phase", "reason"]
+    },
+
+    "hypothesis_generated": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":             { "const": "hypothesis_generated" },
+        "hypothesis_id":    { "type": "string" },
+        "hypothesis_text":  { "type": "string" },
+        "hypothesis_version": { "type": "integer", "minimum": 1 },
+        "llm_confidence":   { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "required": ["hypothesis_id", "hypothesis_text", "hypothesis_version", "llm_confidence"]
+    },
+
+    "hypothesis_ready": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":             { "const": "hypothesis_ready" },
+        "hypothesis_id":    { "type": "string" },
+        "hypothesis_text":  { "type": "string" },
+        "confidence_band":  { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] }
+      },
+      "required": ["hypothesis_id", "hypothesis_text", "confidence_band"]
+    },
+
+    "hypothesis_suppressed": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":   { "const": "hypothesis_suppressed" },
+        "reason": {
+          "type": "string",
+          "enum": ["unstable_signal", "contradiction_detected", "too_similar_to_previous"]
+        }
+      },
+      "required": ["reason"]
+    },
+
+    "confirmation_received": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":                       { "const": "confirmation_received" },
+        "confirmation_target_type":   { "type": "string", "enum": ["HYPOTHESIS", "COMPOSITE_SUMMARY"] },
+        "confirmation_target_id":     { "type": "string" },
+        "response":                   { "type": "string", "enum": ["YES", "NO", "NOT_SURE", "YES_BUT"] },
+        "qualifier_text":             { "type": ["string", "null"] }
+      },
+      "required": ["confirmation_target_type", "confirmation_target_id", "response"]
+    },
+
+    "confidence_evaluated": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":                 { "const": "confidence_evaluated" },
+        "hypothesis_id":        { "type": "string" },
+        "llm_confidence":       { "type": "number", "minimum": 0, "maximum": 1 },
+        "protocol_confidence":  { "type": "number", "minimum": 0, "maximum": 1 },
+        "final_confidence":     { "type": "number", "minimum": 0, "maximum": 1 },
+        "threshold":            { "type": "number", "minimum": 0, "maximum": 1 },
+        "threshold_met":        { "type": "boolean" }
+      },
+      "required": ["hypothesis_id", "llm_confidence", "protocol_confidence", "final_confidence", "threshold", "threshold_met"]
+    },
+
+    "goal_refinement_started": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":               { "const": "goal_refinement_started" },
+        "hypothesis_id":      { "type": "string" },
+        "qualifier":          { "type": "string" },
+        "yes_but_count":      { "type": "integer", "minimum": 1 }
+      },
+      "required": ["hypothesis_id", "qualifier", "yes_but_count"]
+    },
+
+    "composite_summary_ready": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":         { "const": "composite_summary_ready" },
+        "summary_id":   { "type": "string" },
+        "summary_text": { "type": "string" },
+        "qualifiers":   { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["summary_id", "summary_text", "qualifiers"]
+    },
+
+    "goal_lock_confirmed": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":               { "const": "goal_lock_confirmed" },
+        "lock_id":            { "type": "string" },
+        "hypothesis_id":      { "type": "string" },
+        "locked_goal":        { "type": "string" },
+        "final_confidence":   { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "required": ["lock_id", "hypothesis_id", "locked_goal", "final_confidence"]
+    },
+
+    "goal_preview_ready": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":               { "const": "goal_preview_ready" },
+        "preview_id":         { "type": "string" },
+        "lock_id":            { "type": "string" },
+        "goal":               { "type": "string" },
+        "success_criteria":   { "type": "string" },
+        "constraints":        { "type": "array", "items": { "type": "string" } },
+        "non_goals":          { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["preview_id", "lock_id", "goal", "success_criteria", "constraints", "non_goals"]
+    },
+
+    "goal_preview_confirmed": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":       { "const": "goal_preview_confirmed" },
+        "preview_id": { "type": "string" },
+        "lock_id":    { "type": "string" }
+      },
+      "required": ["preview_id", "lock_id"]
+    },
+
+    "goal_preview_rejected": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":       { "const": "goal_preview_rejected" },
+        "preview_id": { "type": "string" },
+        "lock_id":    { "type": "string" },
+        "reason":     { "type": "string", "enum": ["SCOPE_TOO_NARROW", "SCOPE_TOO_BROAD", "WRONG_GOAL", "QUALIFIED"] }
+      },
+      "required": ["preview_id", "lock_id", "reason"]
+    },
+
+    "execution_authorized": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":               { "const": "execution_authorized" },
+        "lock_id":            { "type": "string" },
+        "locked_goal":        { "type": "string" },
+        "success_criteria":   { "type": "string" },
+        "constraints":        { "type": "array", "items": { "type": "string" } },
+        "non_goals":          { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["lock_id", "locked_goal", "success_criteria", "constraints", "non_goals"]
+    },
+
+    "session_reset": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":   { "const": "session_reset" },
+        "reason": { "type": "string" }
+      },
+      "required": ["reason"]
+    },
+
+    "session_suspended": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":            { "const": "session_suspended" },
+        "resume_token":    { "type": "string" },
+        "suspended_state": { "type": "string" }
+      },
+      "required": ["resume_token", "suspended_state"]
+    },
+
+    "session_resumed": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":         { "const": "session_resumed" },
+        "resume_token": { "type": "string" }
+      },
+      "required": ["resume_token"]
+    },
+
+    "olr_emitted": {
+      "allOf": [{ "$ref": "#/definitions/BaseEvent" }],
+      "properties": {
+        "type":   { "const": "olr_emitted" },
+        "record": { "$ref": "#/definitions/OutcomeLearningRecord" }
+      },
+      "required": ["record"]
+    },
+
+    "OutcomeLearningRecord": {
+      "type": "object",
+      "properties": {
+        "session_id":       { "type": "string" },
+        "user_id":          { "type": "string" },
+        "started_at":       { "type": "string", "format": "date-time" },
+        "ended_at":         { "type": "string", "format": "date-time" },
+        "end_reason":       { "type": "string", "enum": ["EXECUTION_AUTHORIZED", "RESET", "EXPIRED", "ABANDONED"] },
+        "hypothesis_path":  {
+          "type": "array",
+          "items": { "$ref": "#/definitions/HypothesisStep" }
+        },
+        "final_confidence": { "type": ["number", "null"] }
+      },
+      "required": ["session_id", "user_id", "started_at", "ended_at", "end_reason", "hypothesis_path"]
+    },
+
+    "HypothesisStep": {
+      "type": "object",
+      "properties": {
+        "version":          { "type": "integer", "minimum": 1 },
+        "hypothesis_text":  { "type": "string" },
+        "response":         { "type": "string", "enum": ["YES", "NO", "NOT_SURE", "YES_BUT"] },
+        "qualifier":        { "type": ["string", "null"] }
+      },
+      "required": ["version", "hypothesis_text", "response"]
+    }
+  },
+
+  "oneOf": [
+    { "$ref": "#/definitions/session_started" },
+    { "$ref": "#/definitions/exploration_started" },
+    { "$ref": "#/definitions/hypothesis_generated" },
+    { "$ref": "#/definitions/hypothesis_ready" },
+    { "$ref": "#/definitions/hypothesis_suppressed" },
+    { "$ref": "#/definitions/confirmation_received" },
+    { "$ref": "#/definitions/confidence_evaluated" },
+    { "$ref": "#/definitions/goal_refinement_started" },
+    { "$ref": "#/definitions/composite_summary_ready" },
+    { "$ref": "#/definitions/goal_lock_confirmed" },
+    { "$ref": "#/definitions/goal_preview_ready" },
+    { "$ref": "#/definitions/goal_preview_confirmed" },
+    { "$ref": "#/definitions/goal_preview_rejected" },
+    { "$ref": "#/definitions/execution_authorized" },
+    { "$ref": "#/definitions/session_reset" },
+    { "$ref": "#/definitions/session_suspended" },
+    { "$ref": "#/definitions/session_resumed" },
+    { "$ref": "#/definitions/olr_emitted" }
+  ],
+
+  "x-ordering-rules": {
+    "description": "Required event ordering constraints",
+    "rules": [
+      "session_started must be the first event",
+      "hypothesis_ready must be preceded by hypothesis_generated in the same hypothesis version",
+      "confirmation_received must be preceded by hypothesis_ready or composite_summary_ready",
+      "confidence_evaluated must be preceded by confirmation_received with response=YES or YES_BUT",
+      "goal_lock_confirmed must be preceded by confidence_evaluated with threshold_met=true",
+      "goal_preview_ready must be preceded by goal_lock_confirmed",
+      "goal_preview_confirmed or goal_preview_rejected must be preceded by goal_preview_ready",
+      "execution_authorized must be preceded by goal_preview_confirmed",
+      "olr_emitted must be the last event in any session",
+      "execution_authorized must not be emitted before goal_preview_confirmed",
+      "composite_summary_ready requires at least 3 prior goal_refinement_started events"
+    ]
+  },
+
+  "x-illegal-sequences": [
+    {
+      "sequence": ["goal_lock_confirmed", "execution_authorized"],
+      "without": "goal_preview_confirmed",
+      "violation": "Goal Preview bypass — execution_authorized requires goal_preview_confirmed"
+    },
+    {
+      "sequence": ["confirmation_received"],
+      "without_prior": ["hypothesis_ready", "composite_summary_ready"],
+      "violation": "Confirmation without a pending hypothesis or composite summary"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "session_id": "fixture-01",
+  "user_id": "fixture-user-01",
+  "threshold": 0.75,
+  "turns": [
+    {
+      "turn": 1,
+      "user_message": "I want to start a brand",
+      "expected_ofp_action": "emit hypothesis_ready",
+      "confirmation": {
+        "confirmation_target_type": "HYPOTHESIS",
+        "response": "YES",
+        "qualifier": null
+      }
+    },
+    {
+      "turn": 2,
+      "expected_ofp_action": "emit goal_preview_ready after goal_lock_confirmed",
+      "preview_action": "confirm"
+    }
+  ]
+}

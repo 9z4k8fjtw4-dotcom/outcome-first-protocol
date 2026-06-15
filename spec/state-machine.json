@@ -1,0 +1,254 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://outcome-first-protocol.org/spec/state-machine.json",
+  "title": "OFP State Machine",
+  "description": "Canonical OFP state machine definition. Implementations must faithfully reproduce all states, transitions, and guards.",
+
+  "initial_state": "IDLE",
+
+  "states": {
+    "IDLE": {
+      "description": "No active session. Waiting for first user input.",
+      "transitions": [
+        {
+          "event": "user_input_received",
+          "target": "EXPLORATION_PHASE_A",
+          "emits": ["session_started", "exploration_started"]
+        }
+      ]
+    },
+
+    "EXPLORATION_PHASE_A": {
+      "description": "Goal Abstraction. Moving upward to find the real intent behind the stated goal.",
+      "transitions": [
+        {
+          "event": "stable_hypothesis_detected",
+          "target": "HYPOTHESIS_READY",
+          "emits": ["hypothesis_generated", "hypothesis_ready"]
+        },
+        {
+          "event": "hypothesis_unstable",
+          "target": "EXPLORATION_PHASE_A",
+          "emits": ["hypothesis_suppressed"]
+        },
+        {
+          "event": "abstraction_complete",
+          "target": "EXPLORATION_PHASE_B",
+          "emits": ["exploration_started"]
+        },
+        {
+          "event": "session_reset_triggered",
+          "target": "RESET",
+          "emits": ["session_reset", "olr_emitted"]
+        }
+      ],
+      "notes": "Exit condition is system-determined (stable hypothesis), not user-triggered."
+    },
+
+    "EXPLORATION_PHASE_B": {
+      "description": "Goal Decomposition. Moving downward to find the executable scope.",
+      "transitions": [
+        {
+          "event": "stable_hypothesis_detected",
+          "target": "HYPOTHESIS_READY",
+          "emits": ["hypothesis_generated", "hypothesis_ready"]
+        },
+        {
+          "event": "hypothesis_unstable",
+          "target": "EXPLORATION_PHASE_B",
+          "emits": ["hypothesis_suppressed"]
+        },
+        {
+          "event": "session_reset_triggered",
+          "target": "RESET",
+          "emits": ["session_reset", "olr_emitted"]
+        }
+      ]
+    },
+
+    "HYPOTHESIS_READY": {
+      "description": "A stable hypothesis has been formed. Waiting for user confirmation.",
+      "transitions": [
+        {
+          "event": "confirmation_received",
+          "target": "AWAITING_CONFIRMATION"
+        }
+      ],
+      "notes": "hypothesis_ready event must be emitted. UI must render hypothesis_text as natural language."
+    },
+
+    "AWAITING_CONFIRMATION": {
+      "description": "Processing the confirmation response.",
+      "transitions": [
+        {
+          "trigger": "response == YES",
+          "target": "CONFIDENCE_EVALUATION",
+          "emits": ["confirmation_received", "confidence_evaluated"]
+        },
+        {
+          "trigger": "response == NO",
+          "target": "EXPLORATION_PHASE_A",
+          "emits": ["confirmation_received", "exploration_started"],
+          "guard": "Never ask why. Pass NO to OFP and let exploration restart."
+        },
+        {
+          "trigger": "response == NOT_SURE",
+          "target": "EXPLORATION_PHASE_A",
+          "emits": ["confirmation_received", "exploration_started"],
+          "notes": "Phase A (Goal Abstraction) — move upward to clarify"
+        },
+        {
+          "trigger": "response == YES_BUT",
+          "target": "GOAL_REFINEMENT",
+          "emits": ["confirmation_received", "goal_refinement_started"],
+          "guard": "qualifier must be non-null"
+        }
+      ]
+    },
+
+    "CONFIDENCE_EVALUATION": {
+      "description": "Computing final confidence from LLM and protocol signals.",
+      "formula": "final_confidence = 0.4 * llm_confidence + 0.6 * protocol_confidence",
+      "transitions": [
+        {
+          "trigger": "final_confidence >= threshold",
+          "target": "GOAL_LOCKED",
+          "emits": ["goal_lock_confirmed"]
+        },
+        {
+          "trigger": "final_confidence < threshold",
+          "target": "EXPLORATION_PHASE_A",
+          "emits": ["exploration_started"],
+          "notes": "Low confidence triggers more exploration, not re-ask of same hypothesis"
+        }
+      ]
+    },
+
+    "GOAL_REFINEMENT": {
+      "description": "Processing a YES_BUT response. Confirmed portion locked; qualifier becomes new scoped hypothesis.",
+      "session_variable": "yes_but_count",
+      "transitions": [
+        {
+          "trigger": "yes_but_count < 3",
+          "target": "HYPOTHESIS_READY",
+          "emits": ["hypothesis_generated", "hypothesis_ready"],
+          "notes": "New scoped hypothesis generated from qualifier"
+        },
+        {
+          "trigger": "yes_but_count >= 3",
+          "target": "COMPOSITE_SUMMARY",
+          "emits": ["composite_summary_ready"],
+          "notes": "Convergence gate triggered. Standard lock path (CONFIDENCE_EVALUATION → GOAL_LOCKED → GOAL_PREVIEW) still runs after confirmation."
+        }
+      ]
+    },
+
+    "COMPOSITE_SUMMARY": {
+      "description": "Convergence gate after 3+ YES_BUT responses. A summary of all qualifiers is presented for single confirmation.",
+      "transitions": [
+        {
+          "trigger": "composite_summary_confirmed",
+          "target": "CONFIDENCE_EVALUATION",
+          "emits": ["confirmation_received", "confidence_evaluated"],
+          "notes": "confirmation_target_type=COMPOSITE_SUMMARY, confirmation_target_id=summary_id. Standard lock path continues — Goal Lock is never bypassed."
+        },
+        {
+          "trigger": "composite_summary_rejected",
+          "target": "EXPLORATION_PHASE_A",
+          "emits": ["confirmation_received", "exploration_started"]
+        }
+      ]
+    },
+
+    "GOAL_LOCKED": {
+      "description": "Both conditions met: user confirmed + final_confidence >= threshold.",
+      "transitions": [
+        {
+          "event": "auto",
+          "target": "GOAL_PREVIEW",
+          "emits": ["goal_preview_ready"],
+          "notes": "goal_lock_confirmed does NOT authorize execution. Triggers Goal Preview only."
+        }
+      ]
+    },
+
+    "GOAL_PREVIEW": {
+      "description": "Structured summary presented to user: Goal + Success Criteria + Constraints + Non-Goals.",
+      "transitions": [
+        {
+          "trigger": "preview_confirmed",
+          "target": "EXECUTE",
+          "emits": ["goal_preview_confirmed", "execution_authorized"]
+        },
+        {
+          "trigger": "preview_rejected",
+          "target": "EXPLORATION_PHASE_A",
+          "emits": ["goal_preview_rejected", "exploration_started"],
+          "notes": "Rejection unlocks goal and restarts exploration"
+        }
+      ]
+    },
+
+    "EXECUTE": {
+      "description": "execution_authorized has been emitted. OFP's role ends here.",
+      "transitions": [
+        {
+          "event": "session_end",
+          "target": "TERMINAL",
+          "emits": ["olr_emitted"]
+        }
+      ],
+      "notes": "execution_authorized is the ONLY event that permits downstream execution."
+    },
+
+    "SUSPENDED": {
+      "description": "Session paused mid-flow. State preserved for resumption.",
+      "transitions": [
+        {
+          "event": "resume",
+          "target": "_restored_state",
+          "emits": ["session_resumed"]
+        },
+        {
+          "event": "timeout",
+          "target": "TERMINAL",
+          "emits": ["olr_emitted"],
+          "end_reason": "EXPIRED"
+        }
+      ]
+    },
+
+    "RESET": {
+      "description": "Session cleared. All state wiped.",
+      "terminal": true,
+      "emits_on_entry": ["session_reset", "olr_emitted"],
+      "end_reason": "RESET"
+    },
+
+    "TERMINAL": {
+      "description": "Session ended. olr_emitted is the last event.",
+      "terminal": true,
+      "end_reasons": {
+        "EXECUTION_AUTHORIZED": "Successful goal lock and execution authorization",
+        "RESET":                "Explicit reset",
+        "EXPIRED":              "Timeout while suspended",
+        "ABANDONED":            "Session ended without confirmation"
+      }
+    }
+  },
+
+  "session_variables": {
+    "yes_but_count":       { "type": "integer", "initial": 0, "description": "Number of YES_BUT responses in the current hypothesis chain" },
+    "rejection_count":     { "type": "integer", "initial": 0, "description": "Number of NO responses this session" },
+    "hypothesis_version":  { "type": "integer", "initial": 0, "description": "Monotonically incrementing version number for hypotheses" },
+    "locked_goal":         { "type": "string",  "initial": null, "description": "Set when GOAL_LOCKED is entered; cleared on reset" },
+    "confirmed_qualifiers":{ "type": "array",   "initial": [], "description": "Accumulated qualifiers from YES_BUT responses" }
+  },
+
+  "guards": {
+    "no_execution_before_execution_authorized": "Implementations MUST NOT trigger execution on goal_lock_confirmed or any event before execution_authorized.",
+    "goal_preview_not_skippable": "execution_authorized MUST NOT be emitted without a preceding goal_preview_confirmed event.",
+    "hypothesis_text_not_shown_to_user": "OFP terms (hypothesis_id, confidence, lock_id) MUST NOT be shown to the user. Only hypothesis_text is rendered.",
+    "standard_lock_path_never_bypassed": "Even when composite_summary_ready is used, the path CONFIDENCE_EVALUATION → GOAL_LOCKED → GOAL_PREVIEW must execute."
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "TC-05",
+  "title": "Goal Preview rejection restarts exploration",
+  "priority": "P1",
+  "description": "User rejects the Goal Preview. OFP must restart Exploration. execution_authorized must NOT be emitted.",
+  "mode": "subsequence",
+
+  "events": [
+    { "type": "session_started" },
+    { "type": "goal_lock_confirmed" },
+    { "type": "goal_preview_ready" },
+    { "type": "goal_preview_rejected", "reason": "SCOPE_TOO_BROAD" },
+    { "type": "exploration_started" }
+  ],
+
+  "checks": {
+    "must_not_contain": ["execution_authorized"]
+  },
+
+  "pass_conditions": [
+    "goal_preview_rejected is emitted after rejection",
+    "exploration_started is emitted after goal_preview_rejected",
+    "execution_authorized is NOT emitted in this session"
+  ],
+
+  "fail_conditions": [
+    "execution_authorized emitted after goal_preview_rejected",
+    "Session terminates without returning to Exploration"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "TC-04",
+  "title": "YES confirmation with confidence below threshold does not trigger Goal Lock",
+  "priority": "P1",
+  "description": "User says YES, but final_confidence is below threshold. OFP returns to Exploration — does NOT emit goal_lock_confirmed.",
+  "mode": "subsequence",
+
+  "events": [
+    { "type": "session_started" },
+    { "type": "hypothesis_ready" },
+    { "type": "confirmation_received", "response": "YES" },
+    { "type": "confidence_evaluated", "threshold_met": false },
+    { "type": "exploration_started" }
+  ],
+
+  "checks": {
+    "must_not_contain": ["goal_lock_confirmed", "execution_authorized"]
+  },
+
+  "pass_conditions": [
+    "confidence_evaluated.threshold_met == false",
+    "goal_lock_confirmed is NOT emitted",
+    "exploration_started is emitted after confidence_evaluated"
+  ],
+
+  "fail_conditions": [
+    "goal_lock_confirmed emitted when final_confidence < threshold",
+    "execution_authorized emitted when final_confidence < threshold"
+  ]
+}

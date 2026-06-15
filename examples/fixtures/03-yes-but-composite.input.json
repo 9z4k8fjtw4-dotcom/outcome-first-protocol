@@ -1,0 +1,46 @@
+{
+  "session_id": "fixture-03",
+  "user_id": "fixture-user-03",
+  "threshold": 0.75,
+  "turns": [
+    {
+      "turn": 1,
+      "user_message": "I want to find a job",
+      "confirmation": {
+        "confirmation_target_type": "HYPOTHESIS",
+        "response": "YES_BUT",
+        "qualifier": "in the AI industry"
+      }
+    },
+    {
+      "turn": 2,
+      "confirmation": {
+        "confirmation_target_type": "HYPOTHESIS",
+        "response": "YES_BUT",
+        "qualifier": "in Jinhua only"
+      }
+    },
+    {
+      "turn": 3,
+      "confirmation": {
+        "confirmation_target_type": "HYPOTHESIS",
+        "response": "YES_BUT",
+        "qualifier": "with two days off per week"
+      }
+    },
+    {
+      "turn": 4,
+      "expected_ofp_action": "emit composite_summary_ready",
+      "confirmation": {
+        "confirmation_target_type": "COMPOSITE_SUMMARY",
+        "response": "YES",
+        "qualifier": null
+      }
+    },
+    {
+      "turn": 5,
+      "expected_ofp_action": "emit goal_preview_ready after goal_lock_confirmed",
+      "preview_action": "confirm"
+    }
+  ]
+}

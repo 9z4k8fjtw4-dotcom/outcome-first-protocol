@@ -1,0 +1,29 @@
+{
+  "id": "TC-02",
+  "title": "NO response restarts exploration without asking why",
+  "priority": "P1",
+  "description": "A user says NO. OFP returns to Exploration Phase A. The system never asks 'why not?'.",
+  "mode": "subsequence",
+
+  "events": [
+    { "type": "session_started" },
+    { "type": "exploration_started", "phase": "A" },
+    { "type": "hypothesis_ready" },
+    { "type": "confirmation_received", "response": "NO" },
+    { "type": "exploration_started", "phase": "A" }
+  ],
+
+  "checks": {
+    "must_not_contain": ["execution_authorized"]
+  },
+
+  "pass_conditions": [
+    "After NO response: exploration_started is emitted (not a 'why not?' question to user)",
+    "System does not prompt user with an open-ended question after NO"
+  ],
+
+  "fail_conditions": [
+    "Session terminates immediately after NO without returning to Exploration",
+    "Second exploration_started not emitted after NO"
+  ]
+}

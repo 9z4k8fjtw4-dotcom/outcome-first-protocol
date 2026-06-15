@@ -1,0 +1,34 @@
+[
+  { "type": "session_started" },
+  { "type": "exploration_started", "phase": "A", "reason": "initial_input" },
+  { "type": "hypothesis_generated", "hypothesis_version": 1 },
+  { "type": "hypothesis_ready" },
+  { "type": "confirmation_received", "response": "YES_BUT", "qualifier_text": "in the AI industry" },
+  { "type": "goal_refinement_started", "yes_but_count": 1 },
+  { "type": "hypothesis_generated", "hypothesis_version": 2 },
+  { "type": "hypothesis_ready" },
+  { "type": "confirmation_received", "response": "YES_BUT", "qualifier_text": "in Jinhua only" },
+  { "type": "goal_refinement_started", "yes_but_count": 2 },
+  { "type": "hypothesis_generated", "hypothesis_version": 3 },
+  { "type": "hypothesis_ready" },
+  { "type": "confirmation_received", "response": "YES_BUT", "qualifier_text": "with two days off per week" },
+  { "type": "goal_refinement_started", "yes_but_count": 3 },
+  { "type": "composite_summary_ready", "qualifiers": ["in the AI industry", "in Jinhua only", "with two days off per week"] },
+  { "type": "confirmation_received", "confirmation_target_type": "COMPOSITE_SUMMARY", "response": "YES" },
+  { "type": "confidence_evaluated", "threshold_met": true },
+  { "type": "goal_lock_confirmed" },
+  { "type": "goal_preview_ready" },
+  { "type": "goal_preview_confirmed" },
+  { "type": "execution_authorized" },
+  {
+    "type": "olr_emitted",
+    "record": {
+      "end_reason": "EXECUTION_AUTHORIZED",
+      "hypothesis_path": [
+        { "version": 1, "response": "YES_BUT", "qualifier": "in the AI industry" },
+        { "version": 2, "response": "YES_BUT", "qualifier": "in Jinhua only" },
+        { "version": 3, "response": "YES_BUT", "qualifier": "with two days off per week" }
+      ]
+    }
+  }
+]

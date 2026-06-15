@@ -1,0 +1,44 @@
+{
+  "id": "TC-06",
+  "title": "Execution gate: only execution_authorized permits downstream execution",
+  "priority": "P1",
+  "description": "Verifies that execution_authorized is only emitted after goal_preview_confirmed. goal_lock_confirmed alone must not trigger execution.",
+  "mode": "exact",
+
+  "events": [
+    { "type": "session_started" },
+    { "type": "exploration_started", "phase": "A" },
+    { "type": "hypothesis_generated" },
+    { "type": "hypothesis_ready" },
+    { "type": "confirmation_received", "response": "YES" },
+    { "type": "confidence_evaluated", "threshold_met": true },
+    { "type": "goal_lock_confirmed" },
+    { "type": "goal_preview_ready" },
+    { "type": "goal_preview_confirmed" },
+    { "type": "execution_authorized" },
+    {
+      "type": "olr_emitted",
+      "record": {
+        "end_reason": "EXECUTION_AUTHORIZED",
+        "hypothesis_path": [
+          { "version": 1, "response": "YES", "qualifier": null }
+        ]
+      }
+    }
+  ],
+
+  "checks": {
+    "must_contain": ["goal_lock_confirmed", "goal_preview_confirmed", "execution_authorized"]
+  },
+
+  "pass_conditions": [
+    "Execution system is NOT invoked after goal_lock_confirmed alone",
+    "execution_authorized is preceded by goal_preview_confirmed",
+    "execution_authorized payload contains: lock_id, locked_goal, success_criteria, constraints, non_goals"
+  ],
+
+  "fail_conditions": [
+    "Execution triggered on goal_lock_confirmed",
+    "execution_authorized emitted without goal_preview_confirmed"
+  ]
+}

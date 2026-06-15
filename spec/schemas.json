@@ -1,0 +1,223 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://outcome-first-protocol.org/spec/schemas.json",
+  "title": "OFP Data Schemas",
+  "description": "All data structures used by an OFP-compliant implementation. See spec/events.schema.json for the event contract.",
+
+  "definitions": {
+
+    "OFPSession": {
+      "type": "object",
+      "description": "Full session state maintained by an OFP implementation.",
+      "properties": {
+        "session_id":            { "type": "string" },
+        "user_id":               { "type": "string" },
+        "threshold":             { "type": "number", "minimum": 0, "maximum": 1 },
+        "state":                 { "$ref": "#/definitions/SessionState" },
+        "hypothesis_version":    { "type": "integer", "minimum": 0 },
+        "current_hypothesis_id": { "type": ["string", "null"] },
+        "yes_but_count":         { "type": "integer", "minimum": 0 },
+        "rejection_count":       { "type": "integer", "minimum": 0 },
+        "confirmed_qualifiers":  { "type": "array", "items": { "type": "string" } },
+        "locked_goal":           { "type": ["string", "null"] },
+        "lock_id":               { "type": ["string", "null"] },
+        "olr":                   { "$ref": "#/definitions/OutcomeLearningRecord" }
+      },
+      "required": ["session_id", "user_id", "threshold", "state"]
+    },
+
+    "SessionState": {
+      "type": "string",
+      "enum": [
+        "IDLE",
+        "EXPLORATION_PHASE_A",
+        "EXPLORATION_PHASE_B",
+        "HYPOTHESIS_READY",
+        "AWAITING_CONFIRMATION",
+        "CONFIDENCE_EVALUATION",
+        "GOAL_REFINEMENT",
+        "COMPOSITE_SUMMARY",
+        "GOAL_LOCKED",
+        "GOAL_PREVIEW",
+        "EXECUTE",
+        "SUSPENDED",
+        "RESET",
+        "TERMINAL"
+      ]
+    },
+
+    "SessionEndReason": {
+      "type": "string",
+      "enum": ["EXECUTION_AUTHORIZED", "RESET", "EXPIRED", "ABANDONED"],
+      "description": "Why the session ended. Included in OutcomeLearningRecord."
+    },
+
+    "OutcomeHypothesis": {
+      "type": "object",
+      "description": "A single generated hypothesis, before confirmation.",
+      "properties": {
+        "hypothesis_id":      { "type": "string" },
+        "hypothesis_text":    { "type": "string" },
+        "hypothesis_version": { "type": "integer", "minimum": 1 },
+        "llm_confidence":     { "type": "number", "minimum": 0, "maximum": 1 },
+        "confidence_band":    { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] }
+      },
+      "required": ["hypothesis_id", "hypothesis_text", "hypothesis_version", "llm_confidence"]
+    },
+
+    "ConfirmationAPI": {
+      "type": "object",
+      "description": "Parameters for the send_confirmation() call.",
+      "properties": {
+        "confirmation_target_type": {
+          "type": "string",
+          "enum": ["HYPOTHESIS", "COMPOSITE_SUMMARY"]
+        },
+        "confirmation_target_id": {
+          "type": "string",
+          "description": "hypothesis_id when target_type=HYPOTHESIS; summary_id when target_type=COMPOSITE_SUMMARY"
+        },
+        "response": {
+          "type": "string",
+          "enum": ["YES", "NO", "NOT_SURE", "YES_BUT"]
+        },
+        "qualifier": {
+          "type": ["string", "null"],
+          "description": "Required when response=YES_BUT; the 'but' content"
+        }
+      },
+      "required": ["confirmation_target_type", "confirmation_target_id", "response"]
+    },
+
+    "ConfidenceScore": {
+      "type": "object",
+      "description": "Confidence evaluation result. Formula: final = 0.4 * llm + 0.6 * protocol",
+      "properties": {
+        "llm_confidence":       { "type": "number", "minimum": 0, "maximum": 1 },
+        "protocol_confidence":  { "type": "number", "minimum": 0, "maximum": 1 },
+        "final_confidence":     { "type": "number", "minimum": 0, "maximum": 1 },
+        "threshold":            { "type": "number", "minimum": 0, "maximum": 1 },
+        "threshold_met":        { "type": "boolean" }
+      },
+      "required": ["llm_confidence", "protocol_confidence", "final_confidence", "threshold", "threshold_met"]
+    },
+
+    "ProtocolConfidenceSignals": {
+      "type": "object",
+      "description": "Observable session signals used to compute protocol_confidence.",
+      "properties": {
+        "confirmation_rounds":       { "type": "integer", "minimum": 0 },
+        "revision_count":            { "type": "integer", "minimum": 0 },
+        "yes_but_count":             { "type": "integer", "minimum": 0 },
+        "contradiction_count":       { "type": "integer", "minimum": 0 },
+        "directional_consistency":   { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+
+    "GoalLock": {
+      "type": "object",
+      "description": "Produced when both Goal Lock conditions are met.",
+      "properties": {
+        "lock_id":          { "type": "string" },
+        "hypothesis_id":    { "type": "string" },
+        "locked_goal":      { "type": "string" },
+        "final_confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "required": ["lock_id", "hypothesis_id", "locked_goal", "final_confidence"]
+    },
+
+    "GoalPreview": {
+      "type": "object",
+      "description": "Structured summary presented to the user after Goal Lock. User must confirm before execution_authorized is emitted.",
+      "properties": {
+        "preview_id":       { "type": "string" },
+        "lock_id":          { "type": "string" },
+        "goal":             { "type": "string" },
+        "success_criteria": { "type": "string" },
+        "constraints":      { "type": "array", "items": { "type": "string" } },
+        "non_goals":        { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["preview_id", "lock_id", "goal", "success_criteria", "constraints", "non_goals"]
+    },
+
+    "CompositeSummary": {
+      "type": "object",
+      "description": "Convergence summary assembled after 3+ YES_BUT responses. Requires a single confirmation before the standard lock path continues.",
+      "properties": {
+        "summary_id":   { "type": "string" },
+        "summary_text": { "type": "string" },
+        "qualifiers":   { "type": "array", "items": { "type": "string" }, "minItems": 3 }
+      },
+      "required": ["summary_id", "summary_text", "qualifiers"]
+    },
+
+    "OutcomeLearningRecord": {
+      "type": "object",
+      "description": "Exported at every session end. Captures the hypothesis path for Memory Adapters and optional UOM input. Not a conversation transcript.",
+      "properties": {
+        "session_id":       { "type": "string" },
+        "user_id":          { "type": "string" },
+        "started_at":       { "type": "string", "format": "date-time" },
+        "ended_at":         { "type": "string", "format": "date-time" },
+        "end_reason":       { "$ref": "#/definitions/SessionEndReason" },
+        "hypothesis_path":  {
+          "type": "array",
+          "items": { "$ref": "#/definitions/HypothesisStep" },
+          "description": "Ordered record of all hypotheses presented and user responses. Empty if no hypothesis was generated before session end."
+        },
+        "final_confidence": { "type": ["number", "null"] }
+      },
+      "required": ["session_id", "user_id", "started_at", "ended_at", "end_reason", "hypothesis_path"]
+    },
+
+    "HypothesisStep": {
+      "type": "object",
+      "description": "One step in the hypothesis confirmation path.",
+      "properties": {
+        "version":          { "type": "integer", "minimum": 1 },
+        "hypothesis_text":  { "type": "string" },
+        "response":         { "type": "string", "enum": ["YES", "NO", "NOT_SURE", "YES_BUT"] },
+        "qualifier":        { "type": ["string", "null"], "description": "Populated when response=YES_BUT" }
+      },
+      "required": ["version", "hypothesis_text", "response"]
+    },
+
+    "MemoryAdapterInterface": {
+      "type": "object",
+      "description": "Interface that Memory Adapter implementations must implement.",
+      "properties": {
+        "on_olr_emitted": {
+          "type": "object",
+          "description": "Called by OFP Core when olr_emitted event is fired. Receives the OutcomeLearningRecord.",
+          "properties": {
+            "signature": { "const": "on_olr_emitted(record: OutcomeLearningRecord) -> None" }
+          }
+        }
+      }
+    },
+
+    "UOMAdapterInterface": {
+      "type": "object",
+      "description": "Interface for ecosystem UOM Adapters (not OFP Core). Optional; used at hypothesis generation time.",
+      "properties": {
+        "read_uom_signals": {
+          "type": "object",
+          "description": "Returns UOM signals for a user, or null if no history exists.",
+          "properties": {
+            "signature": { "const": "read_uom_signals(user_id: string) -> UOMSignals | null" }
+          }
+        }
+      }
+    },
+
+    "UOMSignals": {
+      "type": ["object", "null"],
+      "description": "Optional signals from a UOM Adapter. OFP Core may use these as an additional layer during hypothesis generation in v2.",
+      "properties": {
+        "common_qualifiers":  { "type": "array", "items": { "type": "string" } },
+        "rejection_patterns": { "type": "array", "items": { "type": "string" } },
+        "preferred_scope":    { "type": ["string", "null"] }
+      }
+    }
+  }
+}
