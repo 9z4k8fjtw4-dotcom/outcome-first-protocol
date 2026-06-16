@@ -103,6 +103,26 @@ Platform-specific install steps (macOS / Linux / Windows) are in the [Status](#s
 
 ---
 
+## Goal Lock Studio
+
+Goal Lock Studio is OFP's Reference Product: a local product example that shows
+the complete OFP flow from User Input → Goal Hypothesis → Goal Lock → Goal
+Preview → Execution Authorized.
+
+It is not a production SaaS and does not connect to a real LLM. It currently uses
+a deterministic demo backend. The real implementation is the OFP state machine,
+execution gate, and event flow. The demo parts are goal hypothesis generation,
+confidence scoring, and the execution brief.
+
+Run it locally:
+
+```bash
+cd examples/goal-lock-studio
+python3 app.py
+```
+
+---
+
 ## 30-Second Version
 
 OFP is a protocol for preventing AI systems from executing the wrong goal.

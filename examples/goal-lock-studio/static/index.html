@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Goal Lock Studio</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="workspace" aria-label="Goal Lock workflow">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Outcome First Protocol</p>
+            <h1>Goal Lock Studio</h1>
+          </div>
+          <div class="gate" id="gateState">
+            <span class="gate-dot"></span>
+            <span>Execution blocked</span>
+          </div>
+        </header>
+
+        <section class="composer" aria-label="Start OFP session">
+          <textarea id="messageInput" rows="3">I want to build an AI product that helps teams confirm the user's real goal before an agent executes.</textarea>
+          <div class="composer-actions">
+            <div class="threshold-group" aria-label="Goal lock threshold">
+              <button class="threshold" data-threshold="0.60">Chat</button>
+              <button class="threshold active" data-threshold="0.75">Planning</button>
+              <button class="threshold" data-threshold="0.90">Autonomous</button>
+            </div>
+            <button id="startButton" class="primary">Start session</button>
+          </div>
+        </section>
+
+        <section class="conversation" id="conversation" aria-live="polite"></section>
+
+        <section class="response-panel" id="responsePanel" hidden>
+          <div class="response-row">
+            <button class="response-button" data-response="YES" aria-label="Confirm hypothesis">Yes</button>
+            <button class="response-button" data-response="NO" aria-label="Reject hypothesis">No</button>
+            <button class="response-button" data-response="NOT_SURE" aria-label="Mark hypothesis uncertain">Not sure</button>
+          </div>
+          <div class="yes-but">
+            <input id="qualifierInput" type="text" placeholder="Yes, but only if...">
+            <button class="response-button secondary" data-response="YES_BUT" aria-label="Confirm with qualifier">Yes, but</button>
+          </div>
+        </section>
+      </section>
+
+      <aside class="sidepanel" aria-label="Session output">
+        <section class="preview" id="previewPanel">
+          <div class="panel-heading">
+            <p class="eyebrow">Goal Preview</p>
+            <span class="status-pill">Waiting</span>
+          </div>
+          <div id="previewContent" class="empty-state">No locked goal yet.</div>
+        </section>
+
+        <section class="brief" id="briefPanel">
+          <div class="panel-heading">
+            <p class="eyebrow">Execution Brief</p>
+            <span class="status-pill locked">Locked</span>
+          </div>
+          <div id="briefContent" class="empty-state">The execution agent receives nothing until the preview is confirmed.</div>
+        </section>
+
+        <section class="events">
+          <div class="panel-heading">
+            <p class="eyebrow">Event Stream</p>
+            <span id="eventCount" class="status-pill">0</span>
+          </div>
+          <ol id="eventList"></ol>
+        </section>
+      </aside>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
